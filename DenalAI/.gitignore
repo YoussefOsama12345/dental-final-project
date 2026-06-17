@@ -1,0 +1,12 @@
+data/
+.env
+venv/
+venv311/
+
+.venv/
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# Logs
+*.log

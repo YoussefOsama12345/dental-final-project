@@ -1,0 +1,78 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: dentai_backend
+    env_file:
+      - path: ./.env
+        required: false
+      - path: ./backend/.env
+        required: false
+    environment:
+      AI_MODEL_URL: http://dental-ai:8000/api/v1/predict
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+    ports:
+      - '8000:8000'
+    volumes:
+      - backend_data:/data
+      - backend_media:/app/media
+      - backend_uploads:/app/uploads
+    depends_on:
+      dental-ai:
+        condition: service_healthy
+    restart: unless-stopped
+
+  dental-ai:
+    build:
+      context: './DenalAI'
+      dockerfile: DockerFile
+    container_name: dentai_dental_ai
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8000
+    ports:
+      - '9000:8000'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    restart: unless-stopped
+
+  chatbot:
+    build:
+      context: ./Chatbot
+      dockerfile: DockerFile
+    container_name: dentai_chatbot
+    env_file:
+      - path: ./Chatbot/.env
+    environment:
+      APP_ENV: production
+    ports:
+      - '8002:8000'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
+volumes:
+  backend_data:
+  backend_media:
+  backend_uploads:
